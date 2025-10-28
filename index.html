@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nedräkningstimer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f0f0f0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    h1 {
+      font-size: 3em;
+      margin-bottom: 20px;
+    }
+    .buttons {
+      display: flex;
+      gap: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 1.2em;
+      border: none;
+      border-radius: 10px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    button.stop {
+      background-color: #dc3545;
+    }
+    button.stop:hover {
+      background-color: #a71d2a;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="timer">05:00</h1>
+  <div class="buttons">
+    <button id="startBtn">Starta</button>
+    <button id="stopBtn" class="stop">Stoppa</button>
+  </div>
+
+  <script>
+    const timerDisplay = document.getElementById('timer');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    let countdown;
+    let remaining = 5 * 60; // 5 minuter
+    let running = false;
+    let audioCtx;
+
+    // ✅ Starta ljudsystemet när användaren klickar första gången
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // 🔊 Funktion för att spela pip-ljud i 1,5 sekunder
+    function playBeep() {
+      if (!audioCtx) return;
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.type = 'square'; // Låter tydligare än "sine"
+      oscillator.frequency.setValueAtTime(1000, audioCtx.currentTime);
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscillator.start();
+      setTimeout(() => oscillator.stop(), 1500); // Stoppa efter 1,5 sek
+    }
+
+    function updateDisplay() {
+      const minutes = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      initAudio(); // säkerställ att ljud fungerar
+      if (running) return;
+      running = true;
+
+      countdown = setInterval(() => {
+        if (remaining > 0) {
+          remaining--;
+          updateDisplay();
+
+          if (remaining % 60 === 0 && remaining > 0) {
+            playBeep(); // pip varje minut
+          }
+        } else {
+          playBeep(); // sista pipet
+          stopTimer();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(countdown);
+      running = false;
+    }
+
+    startBtn.addEventListener('click', startTimer);
+    stopBtn.addEventListener('click', stopTimer);
+    updateDisplay();
+  </script>
+</body>
+</html>
